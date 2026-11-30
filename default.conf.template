@@ -1,6 +1,17 @@
 server {
   listen 80;
   server_name _;
+  server_tokens off;
+
+  # Cabeçalhos de segurança: no nginx, um add_header dentro de um location ANULA todos os
+  # herdados do server. Por isso o bloco se repete em cada location que serve o painel
+  # (o index.html cai num location próprio). /api e /uploads ficam de fora: o backend
+  # (helmet) já manda os dele, e repetir aqui duplicaria a CSP.
+  #
+  # CSP: style-src precisa de unsafe-inline pelos estilos que o Angular injeta; img-src
+  # aceita https: porque templates de email usam imagens hospedadas em qualquer lugar (a
+  # prévia é um iframe srcdoc, que herda esta política). O onload inline do CSS crítico
+  # está desligado no angular.json para script-src ficar só em 'self'.
 
   root /usr/share/nginx/html;
   index index.html;
@@ -55,6 +66,12 @@ server {
 
   # SPA fallback — todas as rotas Angular caem no index.html
   location / {
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
     try_files $uri $uri/ /index.html;
   }
 
@@ -62,12 +79,20 @@ server {
   location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
     expires 1y;
     add_header Cache-Control "public, immutable";
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
     try_files $uri =404;
   }
 
   # index.html nunca em cache (controla as versões dos assets)
   location = /index.html {
     add_header Cache-Control "no-store, no-cache, must-revalidate";
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
     expires 0;
   }
 }

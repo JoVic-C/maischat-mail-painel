@@ -70,8 +70,26 @@ export const SEGMENT_FIELD_LABELS: Record<string, string> = {
   name: 'Nome',
   email: 'Email',
   status: 'Status',
+  'verification.status': 'Verificação do email',
   'metadata.plano': 'Plano (metadata)',
 };
+
+/**
+ * Campos de segmento com valores fechados: a tela mostra uma lista em vez de texto livre
+ * e só aceita "é igual a". O backend recusa qualquer valor fora daqui.
+ */
+export function segmentValueOptions(field: string): { value: string; label: string }[] | null {
+  if (field === 'status') {
+    return Object.entries(CONTACT_STATUS_LABELS).map(([value, info]) => ({ value, label: info.label }));
+  }
+  if (field === 'verification.status') {
+    return [
+      ...Object.entries(VERIFICATION_LABELS).map(([value, info]) => ({ value, label: info.label })),
+      { value: 'unverified', label: 'Nunca verificado' },
+    ];
+  }
+  return null;
+}
 
 export const CSV_ROW_LABELS: Record<string, BadgeInfo> = {
   new: { label: '✅ novo', cls: 'green' },

@@ -80,14 +80,25 @@
         </select>
         <select formControlName="operator" [attr.aria-label]="'Operador da regra ' + (i + 1)">
           <option value="equals">é igual a</option>
-          <option value="contains">contém</option>
+          <option value="contains" [disabled]="!!valueOptions(rule.value.field)">contém</option>
         </select>
-        <input
+        <select
+          *ngIf="valueOptions(rule.value.field) as options; else valorLivre"
           formControlName="value"
-          placeholder="valor"
           [attr.aria-label]="'Valor da regra ' + (i + 1)"
           [class.is-invalid]="rule.touched && rule.invalid"
-        />
+        >
+          <option value="" disabled>escolha</option>
+          <option *ngFor="let o of options" [value]="o.value">{{ o.label }}</option>
+        </select>
+        <ng-template #valorLivre>
+          <input
+            formControlName="value"
+            placeholder="valor"
+            [attr.aria-label]="'Valor da regra ' + (i + 1)"
+            [class.is-invalid]="rule.touched && rule.invalid"
+          />
+        </ng-template>
         <span class="field-error regra-erro" *ngIf="rule.touched && rule.invalid">informe o valor</span>
         <app-button
           *ngIf="rules.length > 1"

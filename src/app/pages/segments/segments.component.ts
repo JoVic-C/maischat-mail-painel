@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { SaveSegmentInput, SEGMENT_FIELD_LABELS, Segment } from '../../models';
+import { SaveSegmentInput, SEGMENT_FIELD_LABELS, Segment, segmentValueOptions } from '../../models';
 import { ApiService } from '../../services/api.service';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { apiErrorMessage, ServerErrorsHandler } from '../../shared/server-errors/server-errors';
@@ -70,11 +70,29 @@ export class SegmentsComponent implements OnInit, OnDestroy {
   }
 
   private newRule(field = 'company', operator = 'contains', value = ''): FormGroup {
-    return this.fb.group({
+    const group = this.fb.group({
       field: [field, Validators.required],
       operator: [operator, Validators.required],
       value: [value, Validators.required],
     });
+    // Campo de valores fechados só aceita "é igual a" e um dos valores da lista.
+    group.get('field')?.valueChanges.subscribe((next) => {
+      const options = segmentValueOptions(next ?? '');
+      if (!options) return;
+      group.patchValue({
+        operator: 'equals',
+        value: options.some((o) => o.value === group.value.value) ? group.value.value : '',
+      });
+    });
+    return group;
+  }
+
+  valueOptions(field: string): { value: string; label: string }[] | null {
+    return segmentValueOptions(field);
+  }
+
+  private valueLabel(field: string, value: string): string {
+    return segmentValueOptions(field)?.find((o) => o.value === value)?.label ?? value;
   }
 
   load(): void {
@@ -100,7 +118,10 @@ export class SegmentsComponent implements OnInit, OnDestroy {
   ruleSummary(segment: Segment): string {
     if (!segment.rules.length) return '—';
     return segment.rules
-      .map((r) => `${this.fieldLabel(r.field)} ${r.operator === 'contains' ? 'contém' : '='} "${r.value}"`)
+      .map(
+        (r) =>
+          `${this.fieldLabel(r.field)} ${r.operator === 'contains' ? 'contém' : '='} "${this.valueLabel(r.field, r.value)}"`
+      )
       .join(', ');
   }
 
